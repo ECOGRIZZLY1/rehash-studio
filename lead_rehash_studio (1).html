@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-900">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiceTitan Lead Rehash Studio</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- SheetJS for Excel & CSV Ingestion/Exporting -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- Chart.js for beautiful visuals -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom scrollbar styling for sleek modern UI look */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#f5f3ff', 100: '#ede9fe', 200: '#ddd6fe', 300: '#c4b5fd',
+                            400: '#a78bfa', 500: '#8b5cf6', 600: '#7c3aed', 700: '#6d28d9',
+                            800: '#5b21b6', 900: '#4c1d95', 950: '#2e1065'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="h-full text-slate-100 flex flex-col overflow-x-hidden">
+
+    <!-- Top Navigation Bar -->
+    <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-30 px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex items-center space-x-3 self-start sm:self-auto">
+            <div class="bg-gradient-to-tr from-primary-600 to-indigo-500 p-2.5 rounded-xl shadow-lg shadow-primary-500/10">
+                <i data-lucide="refresh-cw" class="w-6 h-6 text-white animate-pulse"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold tracking-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">ServiceTitan Rehash Studio</h1>
+                <p class="text-xs text-slate-400 font-medium">Daily Outbound Lead Recovery & Multi-Status Outcomes</p>
+            </div>
+        </div>
+        <div class="flex items-center space-x-3 w-full sm:w-auto justify-end">
+            <button onclick="loadDemoData()" class="px-4 py-2 text-sm bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 rounded-lg transition-all duration-200 flex items-center gap-2 font-medium">
+                <i data-lucide="database" class="w-4 h-4 text-violet-400"></i>
+                Load Demo Campaign
+            </button>
+            <button onclick="exportData()" id="exportBtn" class="px-4 py-2 text-sm bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-all duration-200 flex items-center gap-2 font-medium opacity-50 cursor-not-allowed shadow-lg shadow-emerald-900/20" disabled>
+                <i data-lucide="download" class="w-4 h-4"></i>
+                Export Excel
+            </button>
+        </div>
+    </header>
+
+    <main class="flex-1 p-6 max-w-7xl w-full mx-auto space-y-6">
+        
+        <!-- Welcome & ServiceTitan Ingestion Zone -->
+        <section id="uploadSection" class="bg-slate-800/50 border border-slate-800 rounded-2xl p-6 relative overflow-hidden transition-all duration-300">
+            <div class="absolute top-0 right-0 p-10 opacity-5 pointer-events-none">
+                <i data-lucide="upload-cloud" class="w-48 h-48 text-white"></i>
+            </div>
+            <div class="max-w-2xl">
+                <h2 class="text-lg font-bold text-slate-100 flex items-center gap-2 mb-2">
+                    <span class="w-2.5 h-2.5 bg-primary-500 rounded-full animate-ping"></span>
+                    ServiceTitan Inbound Dispatch
+                </h2>
+                <p class="text-sm text-slate-400 mb-6 leading-relaxed">
+                    Import your ServiceTitan reports containing client lists. The system auto-detects job IDs, addresses, phone numbers, and cities. Clients are instantly grouped by <strong>Customer City</strong> so you can conquer regional follow-ups with customizable status pipelines.
+                </p>
+                
+                <!-- File Input Drag & Drop -->
+                <div id="dropZone" class="border-2 border-dashed border-slate-700 hover:border-primary-500 bg-slate-900/50 rounded-xl p-8 text-center cursor-pointer transition-all duration-200 group">
+                    <input type="file" id="fileInput" accept=".xlsx, .xls, .csv" class="hidden" onchange="handleFileSelect(event)">
+                    <div class="flex flex-col items-center justify-center space-y-3" onclick="document.getElementById('fileInput').click()">
+                        <div class="p-3 bg-slate-800 group-hover:bg-primary-950 rounded-xl text-slate-400 group-hover:text-primary-400 transition-all duration-200">
+                            <i data-lucide="file-spreadsheet" class="w-8 h-8"></i>
+                        </div>
+                        <div>
+                            <span class="text-sm font-semibold text-slate-200 group-hover:text-primary-300">Click to upload ServiceTitan Export</span>
+                            <span class="text-sm text-slate-400"> or drag and drop here</span>
+                        </div>
+                        <p class="text-xs text-slate-500">Supports Microsoft Excel (.xlsx, .xls) and CSV rosters</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Column Mapper Modal Backdrop -->
+        <div id="mappingModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden flex items-center justify-center z-50 p-4 transition-all duration-300">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full shadow-2xl p-6 space-y-6">
+                <div>
+                    <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                        <i data-lucide="shuffle" class="w-5 h-5 text-primary-500"></i>
+                        Align ServiceTitan Columns
+                    </h3>
+                    <p class="text-xs text-slate-400 mt-1">We couldn't perfectly match every header automatically. Please align them to ensure correct campaign setup.</p>
+                </div>
+
+                <div class="space-y-4 max-h-[350px] overflow-y-auto pr-2" id="mappingFieldsContainer">
+                    <!-- JavaScript will inject dynamic mapping dropdowns here -->
+                </div>
+
+                <div class="flex items-center justify-end space-y-2 gap-3 pt-4 border-t border-slate-800">
+                    <button onclick="closeMappingModal()" class="px-4 py-2 text-xs font-semibold text-slate-400 hover:text-white transition-colors">Cancel</button>
+                    <button onclick="finalizeMapping()" class="px-5 py-2.5 text-xs font-semibold bg-primary-600 hover:bg-primary-500 text-white rounded-lg transition-all">Confirm Campaign Setup</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Interactive Workspace -->
+        <div id="campaignWorkspace" class="space-y-6 hidden">
+            
+            <!-- Dynamic Navigation Tabs -->
+            <div class="border-b border-slate-800 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div class="flex space-x-6">
+                    <button onclick="switchTab('active-leads')" id="activeLeadsTabBtn" class="border-b-2 border-primary-500 text-primary-400 pb-3 text-sm font-semibold transition-all flex items-center gap-2">
+                        <i data-lucide="phone-call" class="w-4 h-4"></i>
+                        Active Leads Board
+                        <span id="activeCountBadge" class="bg-primary-950 text-primary-400 text-xs px-2.5 py-0.5 rounded-full font-bold border border-primary-900">0</span>
+                    </button>
+                    <button onclick="switchTab('call-logs')" id="callLogsTabBtn" class="border-b-2 border-transparent text-slate-400 hover:text-slate-200 pb-3 text-sm font-semibold transition-all flex items-center gap-2">
+                        <i data-lucide="history" class="w-4 h-4"></i>
+                        Outcome Log Book
+                        <span id="logCountBadge" class="bg-emerald-950/50 text-emerald-400 text-xs px-2.5 py-0.5 rounded-full font-bold border border-emerald-900/50">0</span>
+                    </button>
+                    <button onclick="switchTab('csr-dashboard')" id="csrDashboardTabBtn" class="border-b-2 border-transparent text-slate-400 hover:text-slate-200 pb-3 text-sm font-semibold transition-all flex items-center gap-2">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                        CSR Dashboard & KPIs
+                        <span class="bg-slate-800 text-slate-400 text-[10px] px-2 py-0.5 rounded-full font-bold">LIVE</span>
+                    </button>
+                </div>
+                
+                <div class="flex items-center space-x-2 text-xs text-slate-400 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-lg mb-2 md:mb-0">
+                    <i data-lucide="calendar" class="w-3.5 h-3.5 text-primary-400"></i>
+                    <span>Campaign Date:</span>
+                    <strong class="text-white font-semibold" id="simulatedDateLabel">2026-07-16</strong>
+                </div>
+            </div>
+
+            <!-- Tab Pane 1: Active Leads Board -->
+            <div id="activeLeadsTabContent" class="space-y-6">
+                <!-- Filters and Search Toolbar -->
+                <div class="bg-slate-800/40 border border-slate-800/80 rounded-xl p-4 flex flex-col md:flex-row gap-3 items-center justify-between">
+                    <div class="relative w-full md:w-64">
+                        <i data-lucide="search" class="absolute left-3 top-2.5 w-4 h-4 text-slate-500"></i>
+                        <input type="text" id="leadSearchInput" oninput="applyFilters()" placeholder="Search name, phone, city..." class="w-full bg-slate-900 border border-slate-800 rounded-lg pl-9 pr-4 py-1.5 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-primary-500 transition-all">
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                        <select id="cityFilterSelect" onchange="applyFilters()" class="flex-1 md:flex-none bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-primary-500">
+                            <option value="all">All Cities</option>
+                        </select>
+                        <select id="csrFilterSelect" onchange="applyFilters()" class="flex-1 md:flex-none bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-primary-500">
+                            <option value="all">All CSRs</option>
+                        </select>
+                        <select id="statusFilterSelect" onchange="applyFilters()" class="flex-1 md:flex-none bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-primary-500">
+                            <option value="all">All Active States</option>
+                            <option value="Pending">Pending Only</option>
+                            <option value="No Answer">No Answer / Callbacks</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="accordionGroupContainer" class="space-y-4">
+                    <!-- Dynamic geographical folders populated here -->
+                </div>
+                
+                <!-- Empty State Placeholder -->
+                <div id="emptyUncontactedState" class="hidden text-center py-16 bg-slate-800/20 border border-slate-800 border-dashed rounded-xl space-y-3">
+                    <div class="mx-auto w-12 h-12 rounded-full bg-indigo-950 flex items-center justify-center text-primary-400">
+                        <i data-lucide="thumbs-up" class="w-6 h-6"></i>
+                    </div>
+                    <h4 class="text-sm font-semibold text-slate-300">Clean Board!</h4>
+                    <p class="text-xs text-slate-500 max-w-sm mx-auto">No pending leads matching your filters exist. Try uploading a new file or modifying your filters.</p>
+                </div>
+            </div>
+
+            <!-- Tab Pane 2: Call Log Outcomes -->
+            <div id="callLogsTabContent" class="hidden space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-200">Outcome Log Register</h3>
+                        <p class="text-xs text-slate-400">Review all logged outcomes and call results across the entire rehash run.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <select id="logStatusFilter" onchange="renderContactedTable()" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-300 focus:outline-none">
+                            <option value="all">All Logged Outcomes</option>
+                            <option value="Contacted">Contacted Only</option>
+                            <option value="Scheduled">Scheduled Only</option>
+                            <option value="DNC">DNC Only</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="bg-slate-800/30 border border-slate-800 rounded-xl overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead>
+                                <tr class="bg-slate-900 border-b border-slate-800 text-slate-400 font-medium">
+                                    <th class="p-3.5">Customer / Job ID</th>
+                                    <th class="p-3.5">City</th>
+                                    <th class="p-3.5">Assigned CSR</th>
+                                    <th class="p-3.5">Outcome Result</th>
+                                    <th class="p-3.5">Logged Date & Time</th>
+                                    <th class="p-3.5 text-right">Revert State</th>
+                                </tr>
+                            </thead>
+                            <tbody id="contactedTableBody" class="divide-y divide-slate-800">
+                                <!-- Dynamic rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <!-- Empty State -->
+                <div id="emptyContactedState" class="hidden text-center py-16 bg-slate-800/20 border border-slate-800 border-dashed rounded-xl space-y-3">
+                    <div class="mx-auto w-12 h-12 rounded-full bg-slate-900 flex items-center justify-center text-slate-600">
+                        <i data-lucide="clock" class="w-6 h-6"></i>
+                    </div>
+                    <h4 class="text-sm font-semibold text-slate-400">No leads processed yet</h4>
+                    <p class="text-xs text-slate-500 max-w-sm mx-auto">Update statuses using the active lead dropdown selectors to log completed activities here.</p>
+                </div>
+            </div>
+
+            <!-- Tab Pane 3: CSR Dashboard & KPIs -->
+            <div id="csrDashboardTabContent" class="hidden space-y-6">
+                <!-- Date Simulator Console -->
+                <div class="bg-gradient-to-r from-slate-900 via-primary-950/20 to-slate-900 border border-primary-900/40 rounded-xl p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                    <div class="space-y-1">
+                        <h4 class="text-sm font-bold text-slate-200 flex items-center gap-2">
+                            <i data-lucide="sparkles" class="w-4 h-4 text-violet-400"></i>
+                            Shift Simulator & Reset Control
+                        </h4>
+                        <p class="text-xs text-slate-400 leading-relaxed max-w-xl">
+                            Daily call numbers update instantly on interaction. Simulate transitioning to the next calendar date to clear "Attempts Today" metrics to zero, while keeping your historical campaign outcomes intact!
+                        </p>
+                    </div>
+                    <button onclick="advanceSimulatedDate()" class="px-4 py-2.5 text-xs bg-primary-600 hover:bg-primary-500 text-white rounded-lg transition-all duration-200 flex items-center gap-2 font-bold shadow-lg shadow-primary-950/50 self-stretch md:self-auto justify-center">
+                        <i data-lucide="skip-forward" class="w-4 h-4"></i>
+                        Simulate Next Day
+                    </button>
+                </div>
+
+                <!-- KPI Cards Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div class="bg-slate-800/40 border border-slate-800 rounded-xl p-4 relative overflow-hidden">
+                        <span class="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1">Total Uploaded Leads</span>
+                        <div class="text-2xl font-extrabold text-slate-100" id="kpiTotalUploaded">0</div>
+                        <p class="text-[9px] text-slate-500 mt-1">Starting size of campaign pool</p>
+                    </div>
+                    <div class="bg-slate-800/40 border border-slate-800 rounded-xl p-4 relative overflow-hidden">
+                        <span class="text-[10px] uppercase font-bold tracking-wider text-primary-400 block mb-1">Uncontacted Leads Remaining</span>
+                        <div class="text-2xl font-extrabold text-primary-400" id="kpiRemainingCount">0</div>
+                        <p class="text-[9px] text-slate-500 mt-1">Active candidates to dial next</p>
+                    </div>
+                    <div class="bg-slate-800/40 border border-slate-800 rounded-xl p-4 relative overflow-hidden">
+                        <span class="text-[10px] uppercase font-bold tracking-wider text-emerald-400 block mb-1">Total Outcomes Logged</span>
+                        <div class="text-2xl font-extrabold text-emerald-400" id="kpiTotalContacted">0</div>
+                        <p class="text-[9px] text-slate-500 mt-1" id="kpiContactRate">0% overall campaign recovery</p>
+                    </div>
+                    <div class="bg-gradient-to-br from-indigo-950/20 to-slate-900 border border-indigo-900/30 rounded-xl p-4 relative overflow-hidden">
+                        <span class="text-[10px] uppercase font-bold tracking-wider text-indigo-400 block mb-1">Call Attempts Today</span>
+                        <div class="text-2xl font-extrabold text-indigo-400" id="kpiCallsMadeToday">0</div>
+                        <p class="text-[9px] text-indigo-500/80 mt-1" id="kpiTodayDateStamp">Updated for date: 2026-07-16</p>
+                    </div>
+                </div>
+
+                <!-- Chart Visualizations Side-by-Side -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Daily CSR Outbound Call attempts (Stacked Bar Chart) -->
+                    <div class="lg:col-span-7 bg-slate-800/40 border border-slate-800 rounded-xl p-5 space-y-6">
+                        <div>
+                            <h4 class="text-sm font-bold text-slate-300">CSR Calls Breakdown</h4>
+                            <p class="text-xs text-slate-500">Live call activity and logged statuses recorded by each agent</p>
+                        </div>
+                        <div class="relative h-[280px] flex items-center justify-center">
+                            <canvas id="csrPerformanceChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Saturation Progress and Breakdown Ring -->
+                    <div class="lg:col-span-5 bg-slate-800/40 border border-slate-800 rounded-xl p-5 space-y-6">
+                        <div>
+                            <h4 class="text-sm font-bold text-slate-300">Overall Campaign saturation</h4>
+                            <p class="text-xs text-slate-500">Breakdown of current statuses in the lead pool</p>
+                        </div>
+                        <div class="flex flex-col sm:flex-row items-center justify-center gap-6">
+                            <div class="relative w-36 h-36 flex-shrink-0">
+                                <canvas id="overallProgressRing"></canvas>
+                            </div>
+                            <div class="flex-1 space-y-2 text-xs w-full">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-slate-400 flex items-center gap-1.5">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-slate-500 inline-block"></span>
+                                        Pending
+                                    </span>
+                                    <span class="font-bold text-slate-200" id="legendPending">0</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-slate-400 flex items-center gap-1.5">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
+                                        Contacted
+                                    </span>
+                                    <span class="font-bold text-slate-200" id="legendContacted">0</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-slate-400 flex items-center gap-1.5">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block"></span>
+                                        Scheduled
+                                    </span>
+                                    <span class="font-bold text-slate-200" id="legendScheduled">0</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-slate-400 flex items-center gap-1.5">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-yellow-500 inline-block"></span>
+                                        No Answer
+                                    </span>
+                                    <span class="font-bold text-slate-200" id="legendNoAnswer">0</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-slate-400 flex items-center gap-1.5">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span>
+                                        DNC (Do Not Call)
+                                    </span>
+                                    <span class="font-bold text-slate-200" id="legendDNC">0</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Notification Toast Element -->
+    <div id="toast" class="fixed bottom-6 right-6 transform translate-y-12 opacity-0 bg-slate-800 border border-slate-700 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 transition-all duration-300 z-50 pointer-events-none">
+        <div id="toastIcon" class="p-1.5 bg-primary-950 text-primary-400 rounded-lg">
+            <i data-lucide="info" class="w-4 h-4"></i>
+        </div>
+        <div class="text-xs">
+            <p id="toastTitle" class="font-bold text-slate-100">Toast Title</p>
+            <p id="toastMessage" class="text-slate-400">Toast description details here.</p>
+        </div>
+    </div>
+
+    <script>
+        // Global State Variables
+        let leadPool = [];
+        let activeTab = 'active-leads';
+        let originalFileName = "servicetitan-rehash-export";
+        
+        // Custom Calendar Simulated Date (Defaults to current system date)
+        let simulatedDate = new Date();
+        
+        // Comprehensive mapping dictionary matches user's exact ServiceTitan columns
+        let mappedColumns = {
+            jobId: '',
+            name: '',
+            email: '',
+            city: '',
+            address: '',
+            phone: '',
+            csr: '',
+            status: '',
+            date: ''
+        };
+        
+        let rawImportHeaders = [];
+        let rawImportRows = [];
+        
+        // Filter options values
+        let currentSearchQuery = '';
+        let currentCsrFilter = 'all';
+        let currentCityFilter = 'all';
+        let currentStatusFilter = 'all';
+
+        // Chart References
+        let csrBarChartInstance = null;
+        let progressRingInstance = null;
+
+        // Interactive Region Collapsed Status Map (using Customer City as sorting/grouping index)
+        let collapsedCities = {};
+
+        // Run Icons Initialization on window load
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateSimulatedDateLabel();
+        });
+
+        // Show notification toast alerts
+        function showNotification(title, message, iconType = 'info') {
+            const toast = document.getElementById('toast');
+            const toastTitle = document.getElementById('toastTitle');
+            const toastMessage = document.getElementById('toastMessage');
+            const toastIcon = document.getElementById('toastIcon');
+
+            toastTitle.innerText = title;
+            toastMessage.innerText = message;
+
+            toastIcon.className = 'p-1.5 rounded-lg';
+            if (iconType === 'success') {
+                toastIcon.classList.add('bg-emerald-950', 'text-emerald-400');
+                toastIcon.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4"></i>`;
+            } else if (iconType === 'error') {
+                toastIcon.classList.add('bg-red-950', 'text-red-400');
+                toastIcon.innerHTML = `<i data-lucide="alert-circle" class="w-4 h-4"></i>`;
+            } else if (iconType === 'warning') {
+                toastIcon.classList.add('bg-yellow-950', 'text-yellow-400');
+                toastIcon.innerHTML = `<i data-lucide="phone-missed" class="w-4 h-4"></i>`;
+            } else {
+                toastIcon.classList.add('bg-primary-950', 'text-primary-400');
+                toastIcon.innerHTML = `<i data-lucide="info" class="w-4 h-4"></i>`;
+            }
+            lucide.createIcons({attrs: {"class": "w-4 h-4"}});
+
+            toast.classList.remove('translate-y-12', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-12', 'opacity-0');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 3500);
+        }
+
+        // Format Date to YYYY-MM-DD string
+        function formatDateString(dateObj) {
+            return dateObj.toISOString().split('T')[0];
+        }
+
+        function updateSimulatedDateLabel() {
+            const formatted = formatDateString(simulatedDate);
+            document.getElementById('simulatedDateLabel').innerText = formatted;
+            document.getElementById('kpiTodayDateStamp').innerText = `Updated for date: ${formatted}`;
+        }
+
+        // Advances simulated day for shift reset demonstration
+        function advanceSimulatedDate() {
+            simulatedDate.setDate(simulatedDate.getDate() + 1);
+            updateSimulatedDateLabel();
+            
+            // Re-run application logic with the advanced date metrics
+            renderLeadBoard();
+            renderAnalytics();
+            
+            showNotification("Date Reset Simulated", `Advanced to next day. Calls Made Today has reset.`, "success");
+        }
+
+        // Generate and seed ServiceTitan Campaign Demo Data
+        function loadDemoData() {
+            originalFileName = "servicetitan-demo-rehash";
+            
+            const demoClients = [
+                { name: "Johnathan Smith", email: "jsmith@outlook.com", phone: "(818) 555-0192", city: "Glendale", address: "1420 N Brand Blvd", job: "ST-89021" },
+                { name: "Alice Thompson", email: "athompson@gmail.com", phone: "(310) 555-0144", city: "Santa Monica", address: "812 Montana Ave", job: "ST-89110" },
+                { name: "Evelyn Sterling", email: "esterling@gmail.com", phone: "(818) 555-0129", city: "Glendale", address: "405 Glenoaks Blvd", job: "ST-89043" },
+                { name: "Harrison Ford", email: "hford@yahoo.com", phone: "(213) 555-0175", city: "Los Angeles", address: "1600 Hope St", job: "ST-89012" },
+                { name: "Sophia Lang", email: "slang@mac.com", phone: "(626) 555-0188", city: "Pasadena", address: "350 S Lake Ave", job: "ST-89304" },
+                { name: "Christopher Robin", email: "crobin@hundredacres.org", phone: "(818) 555-0131", city: "Burbank", address: "2400 Riverside Dr", job: "ST-89410" },
+                { name: "Isabella Vance", email: "ivance@vancecorp.com", phone: "(310) 555-0199", city: "Santa Monica", address: "1100 Wilshire Blvd", job: "ST-89211" },
+                { name: "Damian Vance", email: "dvance@vancecorp.com", phone: "(310) 555-0120", city: "Santa Monica", address: "1104 Wilshire Blvd", job: "ST-89212" },
+                { name: "Aurora West", email: "awest@comcast.net", phone: "(213) 555-0111", city: "Los Angeles", address: "750 Figueroa St", job: "ST-89055" },
+                { name: "Gavin MacLeod", email: "gmacleod@gmail.com", phone: "(626) 555-0103", city: "Pasadena", address: "1200 Colorado Blvd", job: "ST-89309" },
+                { name: "Julian Finch", email: "jfinch@hotmail.com", phone: "(818) 555-0194", city: "Burbank", address: "501 San Fernando Blvd", job: "ST-89421" },
+                { name: "Fiona Gallagher", email: "fiona.g@southside.com", phone: "(213) 555-0150", city: "Los Angeles", address: "2121 S Grand Ave", job: "ST-89080" },
+                { name: "Liam Neeson", email: "taken@universal.com", phone: "(818) 555-0166", city: "Burbank", address: "3900 Alameda Ave", job: "ST-89433" },
+                { name: "Charlotte Bronte", email: "janeeyre@literature.org", phone: "(626) 555-0177", city: "Pasadena", address: "88 N Fair Oaks Ave", job: "ST-89332" },
+                { name: "Owen Wilson", email: "owilson@wow.com", phone: "(310) 555-0182", city: "Santa Monica", address: "1400 Ocean Ave", job: "ST-89230" },
+                { name: "Zoe Saldana", email: "zoe@avatar.com", phone: "(213) 555-0154", city: "Los Angeles", address: "800 Wilshire Blvd", job: "ST-89091" },
+                { name: "Xavier Woods", email: "xwoods@upupdwndwn.com", phone: "(818) 555-0133", city: "Glendale", address: "120 N Brand Blvd", job: "ST-89078" },
+                { name: "Quinn Fabray", email: "qfabray@mckinley.edu", phone: "(626) 555-0164", city: "Pasadena", address: "400 S Mentor Ave", job: "ST-89355" },
+                { name: "Zachary Levi", email: "zlevi@nerdhq.com", phone: "(818) 555-0141", city: "Burbank", address: "1000 Flower St", job: "ST-89441" },
+                { name: "Penelope Cruz", email: "pcruz@cine.es", phone: "(213) 555-0122", city: "Los Angeles", address: "444 Flower St", job: "ST-89098" }
+            ];
+
+            const mockCsrs = ["Alice Sterling", "Marcus Brody", "Sarah Jenkins", "Devon Cole"];
+            const generatedLeads = [];
+            
+            for (let i = 0; i < demoClients.length; i++) {
+                const client = demoClients[i];
+                const randomCsr = mockCsrs[Math.floor(Math.random() * mockCsrs.length)];
+                
+                // Let's mark a few as already contacted or voicemail on previous dates
+                const preConfigStatus = i % 5 === 0 ? "Contacted" : (i % 7 === 0 ? "No Answer" : "Pending");
+                let historicDateStr = null;
+                
+                if (preConfigStatus !== 'Pending') {
+                    // Set historical date 2 days ago
+                    const hist = new Date(simulatedDate);
+                    hist.setDate(hist.getDate() - 2);
+                    historicDateStr = formatDateString(hist);
+                }
+
+                generatedLeads.push({
+                    id: i + 1,
+                    jobId: client.job,
+                    name: client.name,
+                    email: client.email,
+                    city: client.city,
+                    address: client.address,
+                    phone: client.phone,
+                    status: preConfigStatus,
+                    csr: randomCsr,
+                    lastActionDate: historicDateStr, // track when this event occurred for daily reset simulator
+                    rehashedTimestamp: historicDateStr ? `${historicDateStr}T10:15:30Z` : null
+                });
+            }
+
+            leadPool = generatedLeads;
+            
+            // Build absolute default ServiceTitan mappings
+            mappedColumns = {
+                jobId: 'Job # on ServiceTitan',
+                name: 'Customer Name',
+                email: 'Customer Email',
+                city: 'Customer City',
+                address: 'Location Address',
+                phone: 'Customer Phone',
+                csr: 'Assigned CSR',
+                status: 'Contact Status',
+                date: 'Last Contact Date'
+            };
+
+            setupWorkspaceAndDashboard();
+            showNotification("Campaign Loaded", "Seeded 20 ServiceTitan prospects categorized by Customer City.", "success");
+        }
+
+        // Handle File Drop & selection triggers
+        function handleFileSelect(evt) {
+            const file = evt.target.files[0];
+            if (!file) return;
+            processSelectedFile(file);
+        }
+
+        const dropZone = document.getElementById('dropZone');
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('border-primary-500', 'bg-slate-800/35');
+        });
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('border-primary-500', 'bg-slate-800/35');
+        });
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('border-primary-500', 'bg-slate-800/35');
+            const file = e.dataTransfer.files[0];
+            if (file) {
+                processSelectedFile(file);
+            }
+        });
+
+        // Main file parser orchestrator using SheetJS
+        function processSelectedFile(file) {
+            originalFileName = file.name.substring(0, file.name.lastIndexOf('.')) + "-rehashed-export";
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[firstSheetName];
+                    
+                    const parsedJson = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
+                    
+                    if (parsedJson.length === 0) {
+                        showNotification("Processing Error", "The file was successfully read, but it appears to be empty.", "error");
+                        return;
+                    }
+                    
+                    rawImportHeaders = Object.keys(parsedJson[0]);
+                    rawImportRows = parsedJson;
+                    
+                    attemptAutoColumnMapping();
+                    
+                } catch (error) {
+                    console.error("Data ingestion error: ", error);
+                    showNotification("Import Failure", "Failed to digest spreadsheet. Check file formatting and try again.", "error");
+                }
+            };
+            
+            reader.readAsArrayBuffer(file);
+        }
+
+        // Auto Matcher Rules aligning with ServiceTitan and custom columns
+        function attemptAutoColumnMapping() {
+            const aliasRules = {
+                jobId: ["job # on servicetitan", "job #", "job number", "jobid", "job_id", "job"],
+                name: ["customer name", "client name", "name", "customer", "lead", "client"],
+                email: ["customer email", "email", "client email", "customer_email", "mail"],
+                city: ["customer city", "city", "town", "customer_city", "location city", "billing city"],
+                address: ["location address", "address", "street address", "customer address", "street"],
+                phone: ["customer phone", "phone", "phone number", "telephone", "customer_phone", "mobile"],
+                csr: ["assigned csr", "csr", "agent", "sales rep", "rep", "representative"],
+                status: ["contact status", "status", "contacted", "state", "lead status"],
+                date: ["last contact date", "last date", "contact date", "date", "last contact", "created date"]
+            };
+
+            const autoMatches = { jobId: '', name: '', email: '', city: '', address: '', phone: '', csr: '', status: '', date: '' };
+            let missingKeysCount = 0;
+
+            for (const key in aliasRules) {
+                const possibleMatches = aliasRules[key];
+                const matchedHeader = rawImportHeaders.find(header => {
+                    const normalizedHeader = header.toLowerCase().trim();
+                    return possibleMatches.includes(normalizedHeader);
+                });
+                
+                if (matchedHeader) {
+                    autoMatches[key] = matchedHeader;
+                } else {
+                    // Only flag required fields as missing
+                    if (['name', 'city', 'phone'].includes(key)) {
+                        missingKeysCount++;
+                    }
+                }
+            }
+
+            // If we successfully matched core required headers, proceed to conversion
+            if (missingKeysCount === 0) {
+                mappedColumns = autoMatches;
+                convertRawRowsToLeads();
+                showNotification("Success", "File ingested & standard fields auto-mapped cleanly!", "success");
+            } else {
+                showMappingModal(autoMatches);
+            }
+        }
+
+        // Open layout configurations mapping modal
+        function showMappingModal(partialMatches) {
+            const container = document.getElementById('mappingFieldsContainer');
+            container.innerHTML = '';
+            
+            const fieldsMeta = [
+                { id: 'jobId', label: 'Job # on ServiceTitan', desc: 'Reference ServiceTitan tracking number', required: false },
+                { id: 'name', label: 'Customer Name', desc: 'Identifies the primary customer name', required: true },
+                { id: 'city', label: 'Customer City', desc: 'Geographical city used to group/sort clients', required: true },
+                { id: 'phone', label: 'Customer Phone', desc: 'Phone number for click-to-dial outreach', required: true },
+                { id: 'email', label: 'Customer Email', desc: 'Optional customer email address', required: false },
+                { id: 'address', label: 'Location Address', desc: 'Optional street physical address', required: false },
+                { id: 'csr', label: 'Assigned CSR', desc: 'Representative mapped for tracking dialing performance', required: false },
+                { id: 'status', label: 'Contact Status', desc: 'Indicates historical contact attempt outcome', required: false },
+                { id: 'date', label: 'Last Contact Date', desc: 'Optional date of last contact record', required: false }
+            ];
+
+            fieldsMeta.forEach(field => {
+                const currentSelection = partialMatches[field.id] || '';
+                
+                let selectOptionsHtml = `<option value="">-- Choose Column Header --</option>`;
+                rawImportHeaders.forEach(header => {
+                    const isSelected = header === currentSelection ? 'selected' : '';
+                    selectOptionsHtml += `<option value="${header}" ${isSelected}>${header}</option>`;
+                });
+
+                const fieldGroupHtml = `
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-1">
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs font-bold text-slate-200">
+                                ${field.label} ${field.required ? '<span class="text-red-500">*</span>' : ''}
+                            </label>
+                            <span class="text-[10px] text-slate-500 font-medium">${field.desc}</span>
+                        </div>
+                        <select id="map-select-${field.id}" class="w-full mt-1.5 bg-slate-900 border border-slate-800 rounded-lg py-1.5 px-3 text-xs text-slate-300 focus:outline-none focus:border-primary-500">
+                            ${selectOptionsHtml}
+                        </select>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', fieldGroupHtml);
+            });
+
+            document.getElementById('mappingModal').classList.remove('hidden');
+        }
+
+        function closeMappingModal() {
+            document.getElementById('mappingModal').classList.add('hidden');
+        }
+
+        // Build application state from mapped selection choices
+        function finalizeMapping() {
+            const activeMatches = {};
+            const keys = ['jobId', 'name', 'email', 'city', 'address', 'phone', 'csr', 'status', 'date'];
+            let isValidationPassed = true;
+
+            keys.forEach(key => {
+                const val = document.getElementById(`map-select-${key}`).value;
+                if (!val && ['name', 'city', 'phone'].includes(key)) {
+                    isValidationPassed = false;
+                }
+                activeMatches[key] = val;
+            });
+
+            if (!isValidationPassed) {
+                showNotification("Mapping Required", "Please align all required fields (Name, City, and Phone) to parse spreadsheet.", "error");
+                return;
+            }
+
+            mappedColumns = activeMatches;
+            closeMappingModal();
+            convertRawRowsToLeads();
+            showNotification("Setup Successful", "Spreadsheet ingested and dynamic columns successfully calibrated.", "success");
+        }
+
+        // Transform original JSON format into our schema
+        function convertRawRowsToLeads() {
+            leadPool = rawImportRows.map((row, idx) => {
+                let statusVal = 'Pending';
+                let actionDateStamp = null;
+
+                if (mappedColumns.status && row[mappedColumns.status]) {
+                    const rawStatus = String(row[mappedColumns.status]).trim();
+                    if (['contacted', 'done', 'yes', 'complete'].includes(rawStatus.toLowerCase())) {
+                        statusVal = 'Contacted';
+                        // if loaded with a past contact status, let's tag it to a past date
+                        const defaultPast = new Date(simulatedDate);
+                        defaultPast.setDate(defaultPast.getDate() - 1);
+                        actionDateStamp = formatDateString(defaultPast);
+                    } else if (['dnc', 'do not call', 'exclude'].includes(rawStatus.toLowerCase())) {
+                        statusVal = 'DNC';
+                    } else if (['voicemail', 'no answer', 'callback', 'no_answer'].includes(rawStatus.toLowerCase())) {
+                        statusVal = 'No Answer';
+                    }
+                }
+
+                // Default missing values cleanly
+                const cityVal = (mappedColumns.city && row[mappedColumns.city]) ? String(row[mappedColumns.city]).trim() : 'Unknown City';
+                const csrVal = (mappedColumns.csr && row[mappedColumns.csr]) ? String(row[mappedColumns.csr]).trim() : 'Unassigned CSR';
+                const dateVal = (mappedColumns.date && row[mappedColumns.date]) ? String(row[mappedColumns.date]).trim() : 'N/A';
+                const jobIdVal = (mappedColumns.jobId && row[mappedColumns.jobId]) ? String(row[mappedColumns.jobId]).trim() : `ST-${1000 + idx}`;
+                const emailVal = (mappedColumns.email && row[mappedColumns.email]) ? String(row[mappedColumns.email]).trim() : '';
+                const addressVal = (mappedColumns.address && row[mappedColumns.address]) ? String(row[mappedColumns.address]).trim() : '';
+                const phoneVal = (mappedColumns.phone && row[mappedColumns.phone]) ? String(row[mappedColumns.phone]).trim() : '';
+                
+                return {
+                    id: idx + 1,
+                    jobId: jobIdVal,
+                    name: (mappedColumns.name && row[mappedColumns.name]) ? String(row[mappedColumns.name]).trim() : `Lead #${idx + 1}`,
+                    email: emailVal,
+                    city: cityVal,
+                    address: addressVal,
+                    phone: phoneVal,
+                    status: statusVal,
+                    csr: csrVal,
+                    date: dateVal,
+                    lastActionDate: actionDateStamp,
+                    rehashedTimestamp: actionDateStamp ? `${actionDateStamp}T12:00:00Z` : null,
+                    rawOriginalRow: row // Preserve full original row details for final spreadsheet export!
+                };
+            });
+
+            setupWorkspaceAndDashboard();
+        }
+
+        // Set up the dashboard UI elements
+        function setupWorkspaceAndDashboard() {
+            document.getElementById('campaignWorkspace').classList.remove('hidden');
+            
+            // Toggle download button to active
+            const exportBtn = document.getElementById('exportBtn');
+            exportBtn.disabled = false;
+            exportBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+            populateFilters();
+            applyFilters();
+        }
+
+        // Extract distinct elements dynamically
+        function populateFilters() {
+            const csrs = new Set();
+            const cities = new Set();
+
+            leadPool.forEach(lead => {
+                if (lead.csr) csrs.add(lead.csr);
+                if (lead.city) cities.add(lead.city);
+            });
+
+            // Rebuild City Filter Options
+            const cityFilterSelect = document.getElementById('cityFilterSelect');
+            cityFilterSelect.innerHTML = '<option value="all">All Cities</option>';
+            Array.from(cities).sort().forEach(cityName => {
+                cityFilterSelect.insertAdjacentHTML('beforeend', `<option value="${cityName}">${cityName}</option>`);
+            });
+
+            // Rebuild CSR Filter Options
+            const csrFilterSelect = document.getElementById('csrFilterSelect');
+            csrFilterSelect.innerHTML = '<option value="all">All CSRs</option>';
+            Array.from(csrs).sort().forEach(csrName => {
+                csrFilterSelect.insertAdjacentHTML('beforeend', `<option value="${csrName}">${csrName}</option>`);
+            });
+        }
+
+        // Filter elements and call visual board render routines
+        function applyFilters() {
+            currentSearchQuery = document.getElementById('leadSearchInput').value.toLowerCase().trim();
+            currentCsrFilter = document.getElementById('csrFilterSelect').value;
+            currentCityFilter = document.getElementById('cityFilterSelect').value;
+            currentStatusFilter = document.getElementById('statusFilterSelect').value;
+
+            renderLeadBoard();
+            renderAnalytics();
+        }
+
+        // Switch Workspace Tabs
+        function switchTab(targetTab) {
+            activeTab = targetTab;
+            
+            const tabs = [
+                { id: 'active-leads', btnId: 'activeLeadsTabBtn', contentId: 'activeLeadsTabContent', style: 'border-b-2 border-primary-500 text-primary-400' },
+                { id: 'call-logs', btnId: 'callLogsTabBtn', contentId: 'callLogsTabContent', style: 'border-b-2 border-emerald-500 text-emerald-400' },
+                { id: 'csr-dashboard', btnId: 'csrDashboardTabBtn', contentId: 'csrDashboardTabContent', style: 'border-b-2 border-primary-500 text-primary-400' }
+            ];
+
+            tabs.forEach(tab => {
+                const btn = document.getElementById(tab.btnId);
+                const content = document.getElementById(tab.contentId);
+                
+                if (tab.id === targetTab) {
+                    btn.className = `${tab.style} pb-3 text-sm font-semibold transition-all flex items-center gap-2`;
+                    content.classList.remove('hidden');
+                } else {
+                    btn.className = "border-b-2 border-transparent text-slate-400 hover:text-slate-200 pb-3 text-sm font-semibold transition-all flex items-center gap-2";
+                    content.classList.add('hidden');
+                }
+            });
+
+            if (targetTab === 'active-leads') {
+                renderLeadBoard();
+            } else if (targetTab === 'call-logs') {
+                renderContactedTable();
+            } else if (targetTab === 'csr-dashboard') {
+                renderAnalytics();
+            }
+        }
+
+        // Main Board Painter
+        function renderLeadBoard() {
+            // Apply filtering logic
+            let filteredPool = leadPool.filter(lead => {
+                const matchSearch = lead.name.toLowerCase().includes(currentSearchQuery) || 
+                                    lead.city.toLowerCase().includes(currentSearchQuery) ||
+                                    lead.jobId.toLowerCase().includes(currentSearchQuery) ||
+                                    lead.phone.includes(currentSearchQuery);
+                const matchCsr = currentCsrFilter === 'all' || lead.csr === currentCsrFilter;
+                const matchCity = currentCityFilter === 'all' || lead.city === currentCityFilter;
+                
+                // Active Leads board shows everything that's NOT Contacted, DNC, or Scheduled
+                const isUncompleted = !['Contacted', 'Scheduled', 'DNC'].includes(lead.status);
+                
+                let matchStatus = isUncompleted;
+                if (currentStatusFilter === 'Pending') {
+                    matchStatus = lead.status === 'Pending';
+                } else if (currentStatusFilter === 'No Answer') {
+                    matchStatus = lead.status === 'No Answer';
+                }
+
+                return matchSearch && matchCsr && matchCity && matchStatus;
+            });
+
+            // Calculate current active counts vs historical logs
+            const activeLeads = leadPool.filter(l => !['Contacted', 'Scheduled', 'DNC'].includes(l.status));
+            const completedLeads = leadPool.filter(l => ['Contacted', 'Scheduled', 'DNC'].includes(l.status));
+
+            document.getElementById('activeCountBadge').innerText = activeLeads.length;
+            document.getElementById('logCountBadge').innerText = completedLeads.length;
+
+            renderUncontactedAccordion(filteredPool);
+        }
+
+        // Helper to copy phone and clean numbers
+        function copyToClipboard(text, customerName) {
+            const dummyInput = document.createElement("input");
+            document.body.appendChild(dummyInput);
+            dummyInput.value = text;
+            dummyInput.select();
+            document.execCommand("copy");
+            document.body.removeChild(dummyInput);
+            showNotification("Phone Copied", `Phone number for ${customerName} copied to clipboard!`, "info");
+        }
+
+        // Generate Accordion clusters dynamically grouped by Customer City
+        function renderUncontactedAccordion(leadsList) {
+            const container = document.getElementById('accordionGroupContainer');
+            container.innerHTML = '';
+            
+            const emptyPlaceholder = document.getElementById('emptyUncontactedState');
+            if (leadsList.length === 0) {
+                emptyPlaceholder.classList.remove('hidden');
+                return;
+            } else {
+                emptyPlaceholder.classList.add('hidden');
+            }
+
+            // Group by Customer City
+            const grouped = {};
+            leadsList.forEach(lead => {
+                if (!grouped[lead.city]) {
+                    grouped[lead.city] = [];
+                }
+                grouped[lead.city].push(lead);
+            });
+
+            // Map and paint sorted city folders
+            Object.keys(grouped).sort().forEach(cityName => {
+                const cityLeads = grouped[cityName];
+                const isCollapsed = collapsedCities[cityName] || false;
+                
+                if (collapsedCities[cityName] === undefined) {
+                    collapsedCities[cityName] = false;
+                }
+
+                const collapseIconClass = isCollapsed ? 'rotate-[-90deg]' : 'rotate-0';
+                const bodyContainerClass = isCollapsed ? 'hidden' : 'space-y-3 mt-3';
+
+                let cardsHtml = '';
+                cityLeads.forEach(lead => {
+                    const safeAddress = lead.address ? `<p class="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1"><i data-lucide="map-pin" class="w-3 h-3 text-slate-600"></i> ${lead.address}</p>` : '';
+                    
+                    // Style selection border dynamically based on status highlight
+                    let statusColorTheme = 'border-slate-800';
+                    if (lead.status === 'No Answer') {
+                        statusColorTheme = 'border-yellow-600/50 bg-yellow-950/5';
+                    }
+
+                    cardsHtml += `
+                        <div id="lead-card-${lead.id}" class="bg-slate-900/95 hover:bg-slate-850 border ${statusColorTheme} rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all duration-300 hover:border-slate-700 shadow-md">
+                            <div class="flex items-start gap-3">
+                                <div class="space-y-1">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <h4 class="text-sm font-semibold text-slate-100">${lead.name}</h4>
+                                        <span class="px-2 py-0.5 bg-slate-850 text-slate-400 border border-slate-800 rounded font-mono text-[9px] font-bold" title="ServiceTitan Job Code">
+                                            ${lead.jobId}
+                                        </span>
+                                        ${lead.status === 'No Answer' ? '<span class="px-2 py-0.5 bg-yellow-950/60 border border-yellow-800/40 text-yellow-400 rounded font-bold text-[9px]">Callback Scheduled</span>' : ''}
+                                    </div>
+                                    ${safeAddress}
+                                    <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-400 mt-1">
+                                        <span class="flex items-center gap-1">
+                                            <i data-lucide="user" class="w-3 h-3 text-primary-400"></i>
+                                            CSR: ${lead.csr}
+                                        </span>
+                                        <span class="text-slate-700">•</span>
+                                        <span class="flex items-center gap-1 font-mono text-slate-500 text-[11px]">
+                                            <i data-lucide="clock" class="w-3 h-3"></i>
+                                            Last Dial: ${lead.date}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Action Center & Outcome Selector Dropdown -->
+                            <div class="flex flex-wrap items-center justify-between md:justify-end gap-3 border-t border-slate-800/60 md:border-0 pt-3 md:pt-0">
+                                
+                                <!-- Outcome Selector Dropdown -->
+                                <div class="flex flex-col gap-1 w-full sm:w-auto">
+                                    <label class="text-[9px] uppercase font-bold tracking-wider text-slate-500">Record Outcome</label>
+                                    <select onchange="updateLeadStatus(${lead.id}, this.value)" class="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-300 focus:outline-none focus:border-primary-500 cursor-pointer min-w-[150px]">
+                                        <option value="Pending" ${lead.status === 'Pending' ? 'selected' : ''}>⏳ Pending Action</option>
+                                        <option value="No Answer" ${lead.status === 'No Answer' ? 'selected' : ''}>⚠️ Voicemail / Call back</option>
+                                        <option value="Contacted">✅ Completed Outreach</option>
+                                        <option value="Scheduled">📅 Appointment Booked</option>
+                                        <option value="DNC">❌ DNC (Do Not Call)</option>
+                                    </select>
+                                </div>
+
+                                <div class="flex items-center gap-1.5 self-end">
+                                    <button onclick="copyToClipboard('${lead.phone}', '${lead.name}')" class="p-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg border border-slate-700/80 transition-all" title="Copy phone number">
+                                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                    <a href="tel:${lead.phone}" onclick="logPhoneDialAttempt(${lead.id})" class="p-2 bg-primary-600 hover:bg-primary-500 text-white rounded-lg transition-all text-xs flex items-center gap-1.5 font-bold">
+                                        <i data-lucide="phone" class="w-3.5 h-3.5"></i>
+                                        Call Lead
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                const groupHtml = `
+                    <div class="bg-slate-800/20 border border-slate-800/80 rounded-xl p-4">
+                        <div class="flex items-center justify-between cursor-pointer select-none" onclick="toggleCityCollapse('${cityName}')">
+                            <div class="flex items-center space-x-2.5">
+                                <i data-lucide="folder" class="w-4 h-4 text-primary-400"></i>
+                                <span class="text-sm font-bold text-slate-200">${cityName}</span>
+                                <span class="bg-slate-800 text-slate-400 text-[10px] px-2 py-0.5 rounded-full font-bold">${cityLeads.length} remaining</span>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <button class="p-1 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-slate-200 transition-all transform ${collapseIconClass}">
+                                    <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="city-group-${cityName.replace(/\s+/g, '-')}" class="${bodyContainerClass}">
+                            ${cardsHtml}
+                        </div>
+                    </div>
+                `;
+                
+                container.insertAdjacentHTML('beforeend', groupHtml);
+            });
+
+            lucide.createIcons();
+        }
+
+        // Render contacted list
+        function renderContactedTable() {
+            const tableBody = document.getElementById('contactedTableBody');
+            tableBody.innerHTML = '';
+
+            const logStatusSelector = document.getElementById('logStatusFilter').value;
+
+            // Log Tab only displays completed outcomes: Contacted, Scheduled, DNC
+            let loggedLeads = leadPool.filter(l => ['Contacted', 'Scheduled', 'DNC'].includes(l.status));
+            
+            if (logStatusSelector !== 'all') {
+                loggedLeads = loggedLeads.filter(l => l.status === logStatusSelector);
+            }
+
+            const emptyPlaceholder = document.getElementById('emptyContactedState');
+            if (loggedLeads.length === 0) {
+                emptyPlaceholder.classList.remove('hidden');
+                return;
+            } else {
+                emptyPlaceholder.classList.add('hidden');
+            }
+
+            loggedLeads.forEach(lead => {
+                const formattedTimestamp = lead.rehashedTimestamp 
+                    ? new Date(lead.rehashedTimestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
+                    : 'Logged Today';
+
+                const formattedActionDate = lead.lastActionDate || formatDateString(simulatedDate);
+
+                // Setup Status Badges style dynamically
+                let statusBadgeStyle = "bg-emerald-950 border-emerald-900/50 text-emerald-400";
+                let statusLabel = "Contacted";
+                
+                if (lead.status === 'Scheduled') {
+                    statusBadgeStyle = "bg-blue-950 border-blue-900/50 text-blue-400";
+                    statusLabel = "Scheduled Appt";
+                } else if (lead.status === 'DNC') {
+                    statusBadgeStyle = "bg-red-950 border-red-900/50 text-red-400";
+                    statusLabel = "Do Not Call";
+                }
+
+                const rowHtml = `
+                    <tr class="hover:bg-slate-850/40 transition-colors">
+                        <td class="p-3.5 font-semibold text-slate-200">
+                            <div>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
+                                    <span>${lead.name}</span>
+                                </div>
+                                <span class="text-[9px] text-slate-500 font-mono pl-3">${lead.jobId}</span>
+                            </div>
+                        </td>
+                        <td class="p-3.5 text-slate-300 font-medium">${lead.city}</td>
+                        <td class="p-3.5 text-slate-400">
+                            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] bg-slate-800 border border-slate-700/80 font-medium">
+                                <i data-lucide="user" class="w-3 h-3 text-primary-400"></i>
+                                ${lead.csr}
+                            </span>
+                        </td>
+                        <td class="p-3.5">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${statusBadgeStyle}">
+                                ${statusLabel}
+                            </span>
+                        </td>
+                        <td class="p-3.5 text-slate-400">
+                            <span class="flex items-center gap-1 text-[11px] font-mono">
+                                <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500"></i>
+                                ${formattedActionDate} (${formattedTimestamp})
+                            </span>
+                        </td>
+                        <td class="p-3.5 text-right">
+                            <button onclick="revertLeadState(${lead.id})" class="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-amber-500 rounded-lg transition-colors" title="Mark back to Pending Action">
+                                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+                tableBody.insertAdjacentHTML('beforeend', rowHtml);
+            });
+
+            lucide.createIcons();
+        }
+
+        // Toggle geographical city collapse maps
+        function toggleCityCollapse(cityName) {
+            collapsedCities[cityName] = !collapsedCities[cityName];
+            renderLeadBoard();
+        }
+
+        // Action when CSR clicks "Call Lead" - optionally updates to pending dials tally
+        function logPhoneDialAttempt(leadId) {
+            showNotification("Dialing Triggered", "Outbound phone connection protocol requested.", "info");
+        }
+
+        // Update Lead status from dropdown changes
+        function updateLeadStatus(leadId, targetStatus) {
+            const index = leadPool.findIndex(l => l.id === leadId);
+            if (index === -1) return;
+
+            const lead = leadPool[index];
+            const originalStatus = lead.status;
+
+            lead.status = targetStatus;
+            
+            if (targetStatus !== 'Pending') {
+                // Set timestamp and date corresponding to the active Simulated Date
+                const currentSimDateStr = formatDateString(simulatedDate);
+                lead.lastActionDate = currentSimDateStr;
+                lead.rehashedTimestamp = new Date().toISOString(); // log current standard ISO time 
+                
+                // Visual trigger fade out simulation
+                const cardDom = document.getElementById(`lead-card-${leadId}`);
+                if (cardDom) {
+                    cardDom.classList.add('scale-95', 'opacity-0');
+                    setTimeout(() => {
+                        renderLeadBoard();
+                        renderAnalytics();
+                    }, 250);
+                } else {
+                    renderLeadBoard();
+                    renderAnalytics();
+                }
+
+                if (targetStatus === 'Contacted') {
+                    showNotification("Lead Recovered", `Logged outreach success for ${lead.name}`, "success");
+                } else if (targetStatus === 'Scheduled') {
+                    showNotification("Appointment Booked", `Booked appointment for ${lead.name}`, "success");
+                } else if (targetStatus === 'DNC') {
+                    showNotification("DNC Marked", `Excluded ${lead.name} from further contact.`, "warning");
+                } else {
+                    showNotification("Callback Registered", `Updated ${lead.name} for follow-up callback.`, "info");
+                }
+            } else {
+                // If set back to Pending
+                lead.lastActionDate = null;
+                lead.rehashedTimestamp = null;
+                renderLeadBoard();
+                renderAnalytics();
+            }
+        }
+
+        // Revert a processed lead back to Pending Active Roster
+        function revertLeadState(leadId) {
+            const index = leadPool.findIndex(l => l.id === leadId);
+            if (index === -1) return;
+
+            const lead = leadPool[index];
+            lead.status = 'Pending';
+            lead.lastActionDate = null;
+            lead.rehashedTimestamp = null;
+
+            renderContactedTable();
+            renderAnalytics();
+            showNotification("Lead Restored", `${lead.name} reverted back to the Active Leads Board.`, "info");
+        }
+
+        // Main Visual charts updater routines including simulated shift resets
+        function renderAnalytics() {
+            const totalLeadsCount = leadPool.length;
+            
+            // Status Distributions
+            const pendingLeads = leadPool.filter(l => l.status === 'Pending');
+            const contactedLeads = leadPool.filter(l => l.status === 'Contacted');
+            const scheduledLeads = leadPool.filter(l => l.status === 'Scheduled');
+            const noAnswerLeads = leadPool.filter(l => l.status === 'No Answer');
+            const dncLeads = leadPool.filter(l => l.status === 'DNC');
+
+            // Completed / Processed Outcomes (Contacted, Scheduled, DNC)
+            const completedCount = leadPool.filter(l => ['Contacted', 'Scheduled', 'DNC'].includes(l.status)).length;
+            const remainingCount = totalLeadsCount - completedCount;
+            const contactPercentage = totalLeadsCount > 0 ? Math.round((completedCount / totalLeadsCount) * 100) : 0;
+
+            // Simulated Today's Attempts logic:
+            // Match actions performed matching the exact active calendar simulated date stamp
+            const simulatedDateStr = formatDateString(simulatedDate);
+            const callsMadeToday = leadPool.filter(l => l.lastActionDate === simulatedDateStr).length;
+
+            // Update top analytics card elements
+            document.getElementById('kpiTotalUploaded').innerText = totalLeadsCount;
+            document.getElementById('kpiRemainingCount').innerText = remainingCount;
+            document.getElementById('kpiTotalContacted').innerText = completedCount;
+            document.getElementById('kpiContactRate').innerText = `${contactPercentage}% overall campaign completion`;
+            document.getElementById('kpiCallsMadeToday').innerText = callsMadeToday;
+
+            // Update Breakdown numbers on saturation legends
+            document.getElementById('legendPending').innerText = pendingLeads.length;
+            document.getElementById('legendContacted').innerText = contactedLeads.length;
+            document.getElementById('legendScheduled').innerText = scheduledLeads.length;
+            document.getElementById('legendNoAnswer').innerText = noAnswerLeads.length;
+            document.getElementById('legendDNC').innerText = dncLeads.length;
+
+            // Calculate Metrics per CSR
+            const csrStats = {};
+            leadPool.forEach(l => {
+                if (l.csr && !csrStats[l.csr]) {
+                    csrStats[l.csr] = { contacted: 0, scheduled: 0, dnc: 0, active: 0 };
+                }
+            });
+
+            leadPool.forEach(lead => {
+                if (!lead.csr) return;
+                if (lead.status === 'Contacted') {
+                    csrStats[lead.csr].contacted++;
+                } else if (lead.status === 'Scheduled') {
+                    csrStats[lead.csr].scheduled++;
+                } else if (lead.status === 'DNC') {
+                    csrStats[lead.csr].dnc++;
+                } else {
+                    csrStats[lead.csr].active++;
+                }
+            });
+
+            const csrLabels = Object.keys(csrStats).sort();
+            const contactedData = csrLabels.map(lbl => csrStats[lbl].contacted);
+            const scheduledData = csrLabels.map(lbl => csrStats[lbl].scheduled);
+            const dncData = csrLabels.map(lbl => csrStats[lbl].dnc);
+            const activeData = csrLabels.map(lbl => csrStats[lbl].active);
+
+            // 1. Draw/Update CSR Performance Bar Chart (Stacked dataset)
+            if (csrBarChartInstance) {
+                csrBarChartInstance.destroy();
+            }
+
+            const barCtx = document.getElementById('csrPerformanceChart').getContext('2d');
+            csrBarChartInstance = new Chart(barCtx, {
+                type: 'bar',
+                data: {
+                    labels: csrLabels,
+                    datasets: [
+                        {
+                            label: 'Contacted',
+                            data: contactedData,
+                            backgroundColor: '#10b981',
+                            borderColor: '#10b981',
+                            borderWidth: 1,
+                            borderRadius: 4
+                        },
+                        {
+                            label: 'Scheduled',
+                            data: scheduledData,
+                            backgroundColor: '#3b82f6',
+                            borderColor: '#3b82f6',
+                            borderWidth: 1,
+                            borderRadius: 4
+                        },
+                        {
+                            label: 'DNC',
+                            data: dncData,
+                            backgroundColor: '#ef4444',
+                            borderColor: '#ef4444',
+                            borderWidth: 1,
+                            borderRadius: 4
+                        },
+                        {
+                            label: 'Pending / Callback',
+                            data: activeData,
+                            backgroundColor: 'rgba(71, 85, 105, 0.4)',
+                            borderColor: '#475569',
+                            borderWidth: 1,
+                            borderRadius: 4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: '#94a3b8',
+                                font: { size: 10, family: 'Inter' },
+                                boxWidth: 12
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            borderColor: '#1e293b',
+                            borderWidth: 1,
+                            titleColor: '#f1f5f9',
+                            bodyColor: '#cbd5e1',
+                            bodyFont: { family: 'Inter', size: 11 }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            stacked: true,
+                            grid: { display: false },
+                            ticks: { color: '#94a3b8', font: { size: 10, family: 'Inter' } }
+                        },
+                        y: {
+                            stacked: true,
+                            grid: { color: '#1e293b' },
+                            ticks: { color: '#94a3b8', font: { size: 10, family: 'Inter' }, stepSize: 1 }
+                        }
+                    }
+                }
+            });
+
+            // 2. Draw/Update Saturation Progress Ring
+            if (progressRingInstance) {
+                progressRingInstance.destroy();
+            }
+
+            const ringCtx = document.getElementById('overallProgressRing').getContext('2d');
+            progressRingInstance = new Chart(ringCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Pending', 'Contacted', 'Scheduled', 'No Answer', 'DNC'],
+                    datasets: [{
+                        data: [
+                            pendingLeads.length,
+                            contactedLeads.length,
+                            scheduledLeads.length,
+                            noAnswerLeads.length,
+                            dncLeads.length
+                        ],
+                        backgroundColor: ['#475569', '#10b981', '#3b82f6', '#f59e0b', '#ef4444'],
+                        borderWidth: 0,
+                        hoverOffset: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '72%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            borderColor: '#1e293b',
+                            borderWidth: 1,
+                            bodyColor: '#cbd5e1',
+                            bodyFont: { family: 'Inter', size: 11 }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Export system variables directly back to download format Excel Worksheet
+        function exportData() {
+            if (leadPool.length === 0) {
+                showNotification("No Data", "Unable to export. Clean dataset campaign empty.", "error");
+                return;
+            }
+
+            try {
+                const outputJson = leadPool.map(lead => {
+                    let finalRowObject = {};
+                    
+                    if (lead.rawOriginalRow) {
+                        finalRowObject = { ...lead.rawOriginalRow };
+                    } else {
+                        finalRowObject['Job # on ServiceTitan'] = lead.jobId;
+                        finalRowObject['Customer Name'] = lead.name;
+                        finalRowObject['Customer Email'] = lead.email;
+                        finalRowObject['Customer City'] = lead.city;
+                        finalRowObject['Location Address'] = lead.address;
+                        finalRowObject['Customer Phone'] = lead.phone;
+                        finalRowObject['Assigned CSR'] = lead.csr;
+                        finalRowObject['Last Contact Date'] = lead.date;
+                    }
+
+                    // Dynamically update status and rehash parameters
+                    const mappedStatusHeader = mappedColumns.status || 'Contact Status';
+                    finalRowObject[mappedStatusHeader] = lead.status;
+                    
+                    // Attach valuable metadata logging columns
+                    finalRowObject['Rehash Sprint Exec Date'] = lead.lastActionDate ? lead.lastActionDate : 'Not Checked';
+                    finalRowObject['Outcome Code'] = lead.status;
+
+                    return finalRowObject;
+                });
+
+                const worksheet = XLSX.utils.json_to_sheet(outputJson);
+                const workbook = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(workbook, worksheet, "Rehash Sprint Results");
+
+                XLSX.writeFile(workbook, `${originalFileName}.xlsx`);
+                
+                showNotification("Export Completed", "Excel database downloaded successfully with updated recovery statuses.", "success");
+            } catch (err) {
+                console.error("Export failure error details: ", err);
+                showNotification("Export Error", "Failed to compile Excel database. Check file permissions.", "error");
+            }
+        }
+    </script>
+</body>
+</html>
