@@ -322,7 +322,30 @@
     <script type="module">
         // 1. Import the Firestore Database modules from the Google CDN
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getFirestore, doc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        // Formats a Date using the BROWSER'S LOCAL calendar day (not UTC). Firestore's own
+        // console always shows the true moment in time, but the old code derived "today"
+        // and "logged date" by string-slicing a UTC ISO timestamp (`toISOString().split('T')[0]`),
+        // which rolls over to the next calendar day several hours before local midnight for
+        // any CSR west of UTC. That mismatch is what made Firebase's stored time look "wrong"
+        // compared to what showed up in the app. Always compute the displayed date from local
+        // Date getters instead.
+        function localDateStr(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        // Normalizes the various shapes a "when did this happen" value can arrive in:
+        // a Firestore Timestamp object (has .toDate()), an ISO string, or nothing (use now).
+        function toLocalDate(value) {
+            if (!value) return new Date();
+            if (typeof value.toDate === 'function') return value.toDate();
+            if (typeof value === 'string') return new Date(value);
+            return new Date();
+        }
 
         // 2. Your exact Firebase web configuration
         const firebaseConfig = {
@@ -348,7 +371,10 @@
             
             setDoc(doc(db, "leadStatuses", leadId), {
                 status: newStatus,
-                timestamp: new Date().toISOString(),
+                // serverTimestamp() records the exact moment Firebase's own servers receive the
+                // write, so it always matches what you see in the Firestore console — it isn't
+                // affected by a CSR's local device clock being slightly off.
+                timestamp: serverTimestamp(),
                 csr: "Beverly Cartagena"
             }, { merge: true })
             .then(() => {
@@ -373,10 +399,12 @@
                 snapshot.docChanges().forEach((change) => {
                     const leadId = change.doc.id;
                     const statusData = change.doc.data();
-                    
-                    // This function triggers your dashboard UI to move the lead row instantly
+
+                    // This function triggers your dashboard UI to move the lead row instantly.
+                    // statusData.timestamp is the authoritative Firestore serverTimestamp — pass
+                    // it through so the displayed date always matches Firebase's own record.
                     if (typeof updateLeadStatusInUI === "function") {
-                        updateLeadStatusInUI(leadId, statusData.status);
+                        updateLeadStatusInUI(leadId, statusData.status, statusData.timestamp);
                     }
                 });
             }, (error) => {
@@ -845,7 +873,10 @@
             const lead = window.leadPool[index];
             if (lead.status !== newStatus) {
                 lead.status = newStatus;
-                lead.lastActionDate = timestamp ? timestamp.split('T')[0] : new Date().toISOString().split('T')[0];
+                // Firestore's pending-write echo delivers status before the serverTimestamp is
+                // resolved (statusData.timestamp is briefly null) — toLocalDate() falls back to
+                // "now" in that case, then the real value replaces it once the server confirms.
+                lead.lastActionDate = localDateStr(toLocalDate(timestamp));
 
                 // Trigger seamless hot swap inside UI elements
                 if (window.activeTab === 'active-leads') {
@@ -878,7 +909,7 @@
             }
 
             loggedLeads.forEach(lead => {
-                const formattedDateStamp = lead.lastActionDate || new Date().toISOString().split('T')[0];
+                const formattedDateStamp = lead.lastActionDate || localDateStr(new Date());
 
                 let statusBadgeStyle = "bg-emerald-950 border-emerald-900/50 text-emerald-400";
                 let statusLabel = "Contacted";
@@ -940,7 +971,7 @@
             const remainingCount = totalLeadsCount - completedCount;
             const contactPercentage = totalLeadsCount > 0 ? Math.round((completedCount / totalLeadsCount) * 100) : 0;
 
-            const todayStr = new Date().toISOString().split('T')[0];
+            const todayStr = localDateStr(new Date());
             const callsMadeToday = window.leadPool.filter(l => l.lastActionDate === todayStr).length;
 
             const totalKpi = document.getElementById('kpiTotalUploaded');
