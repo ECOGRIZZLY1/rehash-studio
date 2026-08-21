@@ -167,13 +167,26 @@
 
             <!-- Tab Pane 2: Call Log Outcomes -->
             <div id="callLogsTabContent" class="hidden space-y-4">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <h3 class="text-base font-bold text-slate-200">Beverly's Live Log Register</h3>
-                        <p class="text-xs text-slate-400">Review and inspect all logged outcomes completed during your active dialing shift.</p>
+                <div class="flex flex-col gap-1">
+                    <h3 class="text-base font-bold text-slate-200">Beverly's Live Log Register</h3>
+                    <p class="text-xs text-slate-400">Review and inspect all logged outcomes completed during your active dialing shift.</p>
+                </div>
+
+                <!-- Search / Date / Status Toolbar (mirrors the Active Leads Board toolbar) -->
+                <div class="bg-slate-900 border border-slate-800/80 rounded-xl p-4 flex flex-col md:flex-row gap-3 items-center justify-between">
+                    <div class="relative w-full md:w-64">
+                        <i data-lucide="search" class="absolute left-3 top-2.5 w-4 h-4 text-slate-500"></i>
+                        <input type="text" id="logSearchInput" oninput="renderContactedTable()" placeholder="Search customer, phone, city..." class="w-full bg-slate-950 border border-slate-800 rounded-lg pl-9 pr-4 py-1.5 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-primary-500 transition-all">
                     </div>
-                    <div class="flex items-center gap-2">
-                        <select id="logStatusFilter" onchange="renderContactedTable()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-300 focus:outline-none">
+                    <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                        <div class="relative">
+                            <i data-lucide="calendar" class="absolute left-3 top-2.5 w-3.5 h-3.5 text-slate-500 pointer-events-none"></i>
+                            <input type="date" id="logDateFilter" onchange="renderContactedTable()" class="bg-slate-950 border border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-primary-500" title="Filter by logged date">
+                        </div>
+                        <button onclick="clearLogDateFilter()" class="bg-slate-950 border border-slate-800 hover:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-400 hover:text-slate-200 transition-all" title="Clear date filter">
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <select id="logStatusFilter" onchange="renderContactedTable()" class="flex-1 md:flex-none bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-primary-500">
                             <option value="all">All Logged Outcomes</option>
                             <option value="Contacted">Contacted Only</option>
                             <option value="Scheduled">Scheduled Only</option>
@@ -206,8 +219,8 @@
                     <div class="mx-auto w-12 h-12 rounded-full bg-slate-950 flex items-center justify-center text-slate-600">
                         <i data-lucide="clock" class="w-6 h-6"></i>
                     </div>
-                    <h4 class="text-sm font-semibold text-slate-400">No leads processed yet during this session</h4>
-                    <p class="text-xs text-slate-500 max-w-sm mx-auto">Update statuses using the active lead dropdown selectors to log outcomes here.</p>
+                    <h4 class="text-sm font-semibold text-slate-400" id="emptyContactedTitle">No leads processed yet during this session</h4>
+                    <p class="text-xs text-slate-500 max-w-sm mx-auto" id="emptyContactedSubtitle">Update statuses using the active lead dropdown selectors to log outcomes here.</p>
                 </div>
             </div>
 
@@ -244,7 +257,7 @@
                     <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-6">
                         <div>
                             <h4 class="text-sm font-bold text-slate-300">Live Status Metrics Breakdown</h4>
-                            <p class="text-xs text-slate-500">Live call outcomes recorded by Beverly Cartagena</p>
+                            <p class="text-xs text-slate-500">Live call outcomes recorded by Beverly Cartagena — click a bar to list those leads below</p>
                         </div>
                         <div class="relative h-[280px] flex items-center justify-center">
                             <canvas id="csrPerformanceChart"></canvas>
@@ -299,6 +312,36 @@
                                 </div>
                             </div>
                         </div>
+                    </div>
+                </div>
+
+                <!-- Drill-down box: populated when a bar on the Live Status Metrics chart is clicked -->
+                <div id="statusDrilldownBox" class="hidden bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+                    <div class="flex items-center justify-between gap-3">
+                        <div>
+                            <h4 class="text-sm font-bold text-slate-300">
+                                Leads with status: <span id="statusDrilldownLabel" class="text-primary-400">—</span>
+                            </h4>
+                            <p class="text-xs text-slate-500" id="statusDrilldownCount">0 matching leads</p>
+                        </div>
+                        <button onclick="window.clearStatusDrilldown()" class="p-1.5 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-slate-200 transition-all" title="Close">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto max-h-80 overflow-y-auto rounded-lg border border-slate-800">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead class="sticky top-0">
+                                <tr class="bg-slate-950 border-b border-slate-800 text-slate-400 font-semibold">
+                                    <th class="p-3">Customer / Job ID</th>
+                                    <th class="p-3">City</th>
+                                    <th class="p-3">Phone</th>
+                                    <th class="p-3">Logged Date</th>
+                                </tr>
+                            </thead>
+                            <tbody id="statusDrilldownTableBody" class="divide-y divide-slate-850">
+                                <!-- Dynamic rows -->
+                            </tbody>
+                        </table>
                     </div>
                 </div>
 
@@ -474,6 +517,7 @@
         window.csrBarChartInstance = null;
         window.progressRingInstance = null;
         window.collapsedCities = {};
+        window.activeDrilldownStatus = null;
 
         // Dynamic System Clock Presentation
         function updateLiveDate() {
@@ -666,6 +710,12 @@
 
             renderLeadBoard();
             renderAnalytics();
+        };
+
+        window.clearLogDateFilter = function() {
+            const logDateInput = document.getElementById('logDateFilter');
+            if (logDateInput) logDateInput.value = '';
+            renderContactedTable();
         };
 
         window.switchTab = function(targetTab) {
@@ -894,15 +944,46 @@
             tableBody.innerHTML = '';
 
             const logStatusSelector = document.getElementById('logStatusFilter').value;
+            const logSearchInput = document.getElementById('logSearchInput');
+            const logDateInput = document.getElementById('logDateFilter');
+            const logSearchQuery = logSearchInput ? logSearchInput.value.toLowerCase().trim() : '';
+            const logDateValue = logDateInput ? logDateInput.value : '';
+
             let loggedLeads = window.leadPool.filter(l => ['Contacted', 'Scheduled', 'DNC'].includes(l.status));
-            
+
             if (logStatusSelector !== 'all') {
                 loggedLeads = loggedLeads.filter(l => l.status === logStatusSelector);
             }
 
+            if (logSearchQuery) {
+                loggedLeads = loggedLeads.filter(l =>
+                    l.name.toLowerCase().includes(logSearchQuery) ||
+                    l.city.toLowerCase().includes(logSearchQuery) ||
+                    l.jobId.toLowerCase().includes(logSearchQuery) ||
+                    l.phone.includes(logSearchQuery)
+                );
+            }
+
+            // logDateValue is an <input type="date"> value in YYYY-MM-DD form, which lines up
+            // directly with lastActionDate since both are computed via localDateStr().
+            if (logDateValue) {
+                loggedLeads = loggedLeads.filter(l => l.lastActionDate === logDateValue);
+            }
+
             const emptyPlaceholder = document.getElementById('emptyContactedState');
+            const emptyTitle = document.getElementById('emptyContactedTitle');
+            const emptySubtitle = document.getElementById('emptyContactedSubtitle');
+            const filtersActive = !!(logSearchQuery || logDateValue || logStatusSelector !== 'all');
+
             if (loggedLeads.length === 0) {
                 if (emptyPlaceholder) emptyPlaceholder.classList.remove('hidden');
+                if (filtersActive) {
+                    if (emptyTitle) emptyTitle.innerText = 'No logged outcomes match your filters';
+                    if (emptySubtitle) emptySubtitle.innerText = 'Try clearing the search, date, or status filter above.';
+                } else {
+                    if (emptyTitle) emptyTitle.innerText = 'No leads processed yet during this session';
+                    if (emptySubtitle) emptySubtitle.innerText = 'Update statuses using the active lead dropdown selectors to log outcomes here.';
+                }
                 return;
             } else {
                 if (emptyPlaceholder) emptyPlaceholder.classList.add('hidden');
@@ -1031,6 +1112,19 @@
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
+                        // Clicking a bar drills down into the leads behind that status, rendered
+                        // in the box below the chart. The bar's index lines up directly with the
+                        // labels array above, which already matches the real status values.
+                        onClick: (evt, elements) => {
+                            if (!elements || !elements.length) return;
+                            const barLabels = ['Contacted', 'Scheduled', 'No Answer', 'DNC', 'Pending'];
+                            window.showStatusDrilldown(barLabels[elements[0].index]);
+                        },
+                        onHover: (evt, elements) => {
+                            if (evt.native && evt.native.target) {
+                                evt.native.target.style.cursor = elements.length ? 'pointer' : 'default';
+                            }
+                        },
                         plugins: {
                             legend: { display: false },
                             tooltip: {
@@ -1097,6 +1191,62 @@
                     }
                 });
             }
+
+            // Keep an open drilldown box in sync whenever the underlying data changes
+            // (e.g. another CSR's status update comes in over onSnapshot).
+            if (window.activeDrilldownStatus) {
+                renderStatusDrilldown(window.activeDrilldownStatus);
+            }
+        };
+
+        // Renders the leads matching a given status into the drilldown box below the bar chart.
+        function renderStatusDrilldown(status) {
+            const box = document.getElementById('statusDrilldownBox');
+            const label = document.getElementById('statusDrilldownLabel');
+            const countEl = document.getElementById('statusDrilldownCount');
+            const tableBody = document.getElementById('statusDrilldownTableBody');
+            if (!box || !tableBody) return;
+
+            const matches = window.leadPool.filter(l => l.status === status);
+
+            box.classList.remove('hidden');
+            if (label) label.innerText = status;
+            if (countEl) countEl.innerText = `${matches.length} matching lead${matches.length === 1 ? '' : 's'}`;
+
+            tableBody.innerHTML = '';
+            matches.forEach(lead => {
+                const rowHtml = `
+                    <tr class="hover:bg-slate-850/40 transition-colors">
+                        <td class="p-3 font-semibold text-slate-200">
+                            <div>${lead.name}</div>
+                            <span class="text-[9px] text-slate-500 font-mono">${lead.jobId}</span>
+                        </td>
+                        <td class="p-3 text-slate-300">${lead.city}</td>
+                        <td class="p-3 text-slate-400 font-mono">${lead.phone || '—'}</td>
+                        <td class="p-3 text-slate-400 font-mono">${lead.lastActionDate || '—'}</td>
+                    </tr>
+                `;
+                tableBody.insertAdjacentHTML('beforeend', rowHtml);
+            });
+
+            if (matches.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-slate-500">No leads currently have this status.</td></tr>`;
+            }
+        }
+
+        // Bar click entry point — switches to the CSR Dashboard tab if needed (in case this is
+        // ever wired up from elsewhere) and opens/updates the drilldown box.
+        window.showStatusDrilldown = function(status) {
+            window.activeDrilldownStatus = status;
+            renderStatusDrilldown(status);
+            const box = document.getElementById('statusDrilldownBox');
+            if (box) box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        };
+
+        window.clearStatusDrilldown = function() {
+            window.activeDrilldownStatus = null;
+            const box = document.getElementById('statusDrilldownBox');
+            if (box) box.classList.add('hidden');
         };
 
         window.exportData = async function() {
