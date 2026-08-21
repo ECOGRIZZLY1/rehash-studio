@@ -189,6 +189,7 @@
                         <select id="logStatusFilter" onchange="renderContactedTable()" class="flex-1 md:flex-none bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-primary-500">
                             <option value="all">All Logged Outcomes</option>
                             <option value="Contacted">Contacted Only</option>
+                            <option value="Emailed/Texted">Emailed / Texted Only</option>
                             <option value="Scheduled">Scheduled Only</option>
                             <option value="DNC">DNC Only</option>
                         </select>
@@ -288,6 +289,13 @@
                                         Contacted
                                     </span>
                                     <span class="font-bold text-slate-200" id="legendContacted">0</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-slate-400 flex items-center gap-1.5">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-violet-500 inline-block"></span>
+                                        Emailed / Texted
+                                    </span>
+                                    <span class="font-bold text-slate-200" id="legendEmailedTexted">0</span>
                                 </div>
                                 <div class="flex items-center justify-between">
                                     <span class="text-slate-400 flex items-center gap-1.5">
@@ -759,7 +767,7 @@
                 const matchCity = window.currentCityFilter === 'all' || lead.city === window.currentCityFilter;
                 
                 // Active Board presents items that are outstanding and not completed (Contacted, Scheduled, DNC)
-                const isUncompleted = !['Contacted', 'Scheduled', 'DNC'].includes(lead.status);
+                const isUncompleted = !['Contacted', 'Emailed/Texted', 'Scheduled', 'DNC'].includes(lead.status);
                 
                 let matchStatus = isUncompleted;
                 if (window.currentStatusFilter === 'Pending') {
@@ -777,8 +785,8 @@
                 filteredPool.sort((a, b) => b.name.localeCompare(a.name));
             }
 
-            const activeLeadsCount = window.leadPool.filter(l => !['Contacted', 'Scheduled', 'DNC'].includes(l.status)).length;
-            const completedLeadsCount = window.leadPool.filter(l => ['Contacted', 'Scheduled', 'DNC'].includes(l.status)).length;
+            const activeLeadsCount = window.leadPool.filter(l => !['Contacted', 'Emailed/Texted', 'Scheduled', 'DNC'].includes(l.status)).length;
+            const completedLeadsCount = window.leadPool.filter(l => ['Contacted', 'Emailed/Texted', 'Scheduled', 'DNC'].includes(l.status)).length;
 
             const activeBadge = document.getElementById('activeCountBadge');
             const logBadge = document.getElementById('logCountBadge');
@@ -864,6 +872,7 @@
                                         <option value="Pending" ${lead.status === 'Pending' ? 'selected' : ''}>⏳ Pending Action</option>
                                         <option value="No Answer" ${lead.status === 'No Answer' ? 'selected' : ''}>⚠️ Voicemail / Call back</option>
                                         <option value="Contacted" ${lead.status === 'Contacted' ? 'selected' : ''}>✅ Completed Outreach</option>
+                                        <option value="Emailed/Texted" ${lead.status === 'Emailed/Texted' ? 'selected' : ''}>✉️ Emailed / Texted</option>
                                         <option value="Scheduled" ${lead.status === 'Scheduled' ? 'selected' : ''}>📅 Appointment Booked</option>
                                         <option value="DNC" ${lead.status === 'DNC' ? 'selected' : ''}>❌ DNC (Do Not Call)</option>
                                     </select>
@@ -949,7 +958,7 @@
             const logSearchQuery = logSearchInput ? logSearchInput.value.toLowerCase().trim() : '';
             const logDateValue = logDateInput ? logDateInput.value : '';
 
-            let loggedLeads = window.leadPool.filter(l => ['Contacted', 'Scheduled', 'DNC'].includes(l.status));
+            let loggedLeads = window.leadPool.filter(l => ['Contacted', 'Emailed/Texted', 'Scheduled', 'DNC'].includes(l.status));
 
             if (logStatusSelector !== 'all') {
                 loggedLeads = loggedLeads.filter(l => l.status === logStatusSelector);
@@ -994,13 +1003,16 @@
 
                 let statusBadgeStyle = "bg-emerald-950 border-emerald-900/50 text-emerald-400";
                 let statusLabel = "Contacted";
-                
+
                 if (lead.status === 'Scheduled') {
                     statusBadgeStyle = "bg-blue-950 border-blue-900/50 text-blue-400";
                     statusLabel = "Scheduled Appt";
                 } else if (lead.status === 'DNC') {
                     statusBadgeStyle = "bg-red-950 border-red-900/50 text-red-400";
                     statusLabel = "Do Not Call";
+                } else if (lead.status === 'Emailed/Texted') {
+                    statusBadgeStyle = "bg-violet-950 border-violet-900/50 text-violet-400";
+                    statusLabel = "Emailed / Texted";
                 }
 
                 const rowHtml = `
@@ -1044,11 +1056,12 @@
             
             const pendingLeads = window.leadPool.filter(l => l.status === 'Pending');
             const contactedLeads = window.leadPool.filter(l => l.status === 'Contacted');
+            const emailedTextedLeads = window.leadPool.filter(l => l.status === 'Emailed/Texted');
             const scheduledLeads = window.leadPool.filter(l => l.status === 'Scheduled');
             const noAnswerLeads = window.leadPool.filter(l => l.status === 'No Answer');
             const dncLeads = window.leadPool.filter(l => l.status === 'DNC');
 
-            const completedCount = window.leadPool.filter(l => ['Contacted', 'Scheduled', 'DNC'].includes(l.status)).length;
+            const completedCount = window.leadPool.filter(l => ['Contacted', 'Emailed/Texted', 'Scheduled', 'DNC'].includes(l.status)).length;
             const remainingCount = totalLeadsCount - completedCount;
             const contactPercentage = totalLeadsCount > 0 ? Math.round((completedCount / totalLeadsCount) * 100) : 0;
 
@@ -1070,12 +1083,14 @@
             // Saturation breakdown numbers
             const lPending = document.getElementById('legendPending');
             const lContacted = document.getElementById('legendContacted');
+            const lEmailedTexted = document.getElementById('legendEmailedTexted');
             const lScheduled = document.getElementById('legendScheduled');
             const lNoAnswer = document.getElementById('legendNoAnswer');
             const lDnc = document.getElementById('legendDNC');
 
             if (lPending) lPending.innerText = pendingLeads.length;
             if (lContacted) lContacted.innerText = contactedLeads.length;
+            if (lEmailedTexted) lEmailedTexted.innerText = emailedTextedLeads.length;
             if (lScheduled) lScheduled.innerText = scheduledLeads.length;
             if (lNoAnswer) lNoAnswer.innerText = noAnswerLeads.length;
             if (lDnc) lDnc.innerText = dncLeads.length;
@@ -1091,19 +1106,20 @@
                 window.csrBarChartInstance = new Chart(barCtx, {
                     type: 'bar',
                     data: {
-                        labels: ['Contacted', 'Scheduled', 'No Answer', 'DNC', 'Pending'],
+                        labels: ['Contacted', 'Emailed/Texted', 'Scheduled', 'No Answer', 'DNC', 'Pending'],
                         datasets: [
                             {
                                 label: 'Beverly Cartagena Performance',
                                 data: [
                                     contactedLeads.length,
+                                    emailedTextedLeads.length,
                                     scheduledLeads.length,
                                     noAnswerLeads.length,
                                     dncLeads.length,
                                     pendingLeads.length
                                 ],
-                                backgroundColor: ['#10b981', '#3b82f6', '#f59e0b', '#ef4444', '#475569'],
-                                borderColor: ['#10b981', '#3b82f6', '#f59e0b', '#ef4444', '#475569'],
+                                backgroundColor: ['#10b981', '#8b5cf6', '#3b82f6', '#f59e0b', '#ef4444', '#475569'],
+                                borderColor: ['#10b981', '#8b5cf6', '#3b82f6', '#f59e0b', '#ef4444', '#475569'],
                                 borderWidth: 1,
                                 borderRadius: 6
                             }
@@ -1117,7 +1133,7 @@
                         // labels array above, which already matches the real status values.
                         onClick: (evt, elements) => {
                             if (!elements || !elements.length) return;
-                            const barLabels = ['Contacted', 'Scheduled', 'No Answer', 'DNC', 'Pending'];
+                            const barLabels = ['Contacted', 'Emailed/Texted', 'Scheduled', 'No Answer', 'DNC', 'Pending'];
                             window.showStatusDrilldown(barLabels[elements[0].index]);
                         },
                         onHover: (evt, elements) => {
@@ -1160,16 +1176,17 @@
                 window.progressRingInstance = new Chart(ringCtx, {
                     type: 'doughnut',
                     data: {
-                        labels: ['Pending', 'Contacted', 'Scheduled', 'No Answer', 'DNC'],
+                        labels: ['Pending', 'Contacted', 'Emailed/Texted', 'Scheduled', 'No Answer', 'DNC'],
                         datasets: [{
                             data: [
                                 pendingLeads.length,
                                 contactedLeads.length,
+                                emailedTextedLeads.length,
                                 scheduledLeads.length,
                                 noAnswerLeads.length,
                                 dncLeads.length
                             ],
-                            backgroundColor: ['#475569', '#10b981', '#3b82f6', '#f59e0b', '#ef4444'],
+                            backgroundColor: ['#475569', '#10b981', '#8b5cf6', '#3b82f6', '#f59e0b', '#ef4444'],
                             borderWidth: 0,
                             hoverOffset: 2
                         }]
